@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Manual prático da curty.js com exemplos interativos." />
+  <title>Manual da curty.js</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./curty.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 p-5 font-sans text-slate-100 sm:p-8">
+  <main class="mx-auto max-w-5xl space-y-8">
+    <header class="space-y-3">
+      <a href="./index.html" class="text-sm text-indigo-300 hover:text-indigo-200">← Voltar à demonstração</a>
+      <h1 class="text-4xl font-bold">Manual da curty.js</h1>
+      <p class="max-w-3xl text-slate-300">
+        Guia prático da API atual: selecione elementos com <code>$</code>, reaja a eventos,
+        atualize a interface com estado e execute tarefas assíncronas com <code>runAsync</code>.
+      </p>
+      <nav class="flex flex-wrap gap-3 text-sm text-indigo-300">
+        <a href="#inicio">Início</a>
+        <a href="#selecao">$ e DOM</a>
+        <a href="#eventos">Eventos</a>
+        <a href="#estado">Estado reativo</a>
+        <a href="#async">runAsync</a>
+      </nav>
+    </header>
+
+    <section id="inicio" class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">1. Carregue a biblioteca</h2>
+      <p class="text-slate-300">Inclua <code>curty.js</code> antes do seu script. A API fica disponível em <code>window.curty</code>.</p>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>&lt;script src="./curty.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const { $, state, bind, effect, onPageLoad, async: runAsync } = curty;
+&lt;/script&gt;</code></pre>
+      <p class="text-sm text-slate-400">Os exemplos desta página são interativos. Abra o console do navegador para ver também as mensagens dos eventos de carregamento.</p>
+    </section>
+
+    <section id="selecao" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">2. Selecionar e manipular elementos</h2>
+      <p class="text-slate-300"><code>$(selector, parent?)</code> aceita um seletor CSS, um elemento ou uma <code>NodeList</code>. O segundo argumento limita a busca e, se omitido, usa <code>document</code>.</p>
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="space-y-3">
+          <h3 class="font-semibold">Demonstração de texto e classes</h3>
+          <p id="dom-demo-text" class="rounded-lg bg-slate-800 p-3">Texto original</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="dom-demo-text-button" class="rounded-lg bg-indigo-600 px-3 py-2 hover:bg-indigo-500">Alterar texto</button>
+            <button id="dom-demo-class-button" class="rounded-lg border border-slate-600 px-3 py-2 hover:bg-slate-800">Alternar destaque</button>
+          </div>
+          <pre class="overflow-x-auto rounded-lg bg-slate-950 p-3 text-sm"><code>$('#mensagem').text('Olá!');
+$('#cartao')
+  .addClass('ring-2')
+  .toggleClass('bg-indigo-900');</code></pre>
+        </div>
+        <div class="space-y-3">
+          <h3 class="font-semibold">Métodos disponíveis</h3>
+          <ul class="list-inside list-disc space-y-1 text-sm text-slate-300">
+            <li><code>.text()</code> lê ou define texto.</li>
+            <li><code>.html()</code> lê ou define HTML.</li>
+            <li><code>.addClass(...classes)</code> adiciona classes.</li>
+            <li><code>.removeClass(...classes)</code> remove classes.</li>
+            <li><code>.toggleClass(classe)</code> alterna uma classe.</li>
+            <li><code>.attr(nome)</code> lê; <code>.attr(nome, valor)</code> define atributo.</li>
+            <li><code>.on(evento, callback)</code> registra eventos.</li>
+            <li><code>.show()</code> e <code>.hide()</code> mostram/escondem.</li>
+            <li><code>.els</code> contém os elementos; <code>.first</code> acessa o primeiro.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="space-y-3 border-t border-slate-800 pt-4">
+        <h3 class="font-semibold">Formulário: evento input</h3>
+        <label for="nome-demo" class="block text-sm text-slate-300">Digite seu nome:</label>
+        <input id="nome-demo" class="w-full max-w-sm rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" placeholder="Seu nome" />
+        <p id="saudacao-demo" class="text-indigo-300">Aguardando digitação...</p>
+        <pre class="overflow-x-auto rounded-lg bg-slate-950 p-3 text-sm"><code>$('#nome').on('input', (event) =&gt; {
+  $('#saudacao').text(`Olá, ${event.currentTarget.value}`);
+});</code></pre>
+      </div>
+      <p class="text-sm text-amber-300">Use <code>.html()</code> somente com conteúdo confiável: ele interpreta o valor como HTML. Para texto do usuário, prefira <code>.text()</code>.</p>
+    </section>
+
+    <section id="eventos" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">3. Eventos e carregamento da página</h2>
+      <p class="text-slate-300">O método <code>.on(evento, callback)</code> encaminha eventos nativos do navegador. O callback recebe o objeto de evento.</p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="rounded-xl bg-slate-950 p-4">
+          <h3 class="mb-2 font-semibold">Clique</h3>
+          <button id="click-demo-button" class="rounded-lg bg-emerald-700 px-3 py-2 hover:bg-emerald-600">Clique aqui</button>
+          <p id="click-demo-result" class="mt-2 text-sm text-slate-300">Cliques: 0</p>
+          <pre class="mt-3 overflow-x-auto text-xs"><code>$('#botao').on('click', (event) =&gt; {
+  console.log(event.currentTarget);
+});</code></pre>
+        </div>
+        <div class="rounded-xl bg-slate-950 p-4">
+          <h3 class="mb-2 font-semibold">Submit de formulário</h3>
+          <form id="form-demo" class="flex flex-wrap gap-2">
+            <input name="email" type="email" required class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" placeholder="voce@exemplo.com" />
+            <button class="rounded-lg bg-indigo-600 px-3 py-2 hover:bg-indigo-500">Enviar</button>
+          </form>
+          <p id="form-demo-result" class="mt-2 text-sm text-slate-300">Preencha e envie.</p>
+          <pre class="mt-3 overflow-x-auto text-xs"><code>$('#form').on('submit', (event) =&gt; {
+  event.preventDefault();
+  const dados = new FormData(event.currentTarget);
+});</code></pre>
+        </div>
+      </div>
+      <div class="space-y-3 border-t border-slate-800 pt-4">
+        <h3 class="font-semibold"><code>onPageLoad</code>: quando executar?</h3>
+        <p class="text-sm text-slate-300"><code>contentLoad</code> espera o HTML ser analisado (<code>DOMContentLoaded</code>). <code>Load</code> espera também recursos como imagens e estilos terminarem de carregar.</p>
+        <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>onPageLoad(() =&gt; {
+  $('#status').text('HTML disponível');
+}, 'contentLoad');
+
+onPageLoad(() =&gt; {
+  console.log('Página e recursos carregados');
+}, 'Load');
+
+// Registrar os dois de uma vez:
+onPageLoad({
+  contentLoad: () =&gt; console.log('HTML pronto'),
+  Load: () =&gt; console.log('Página pronta')
+});</code></pre>
+        <p class="text-sm text-slate-400">Se o evento solicitado já tiver acontecido, a função é chamada imediatamente. Os dois modos usam a implementação nativa do navegador.</p>
+      </div>
+    </section>
+
+    <section id="estado" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">4. Estado reativo com <code>state</code>, <code>bind</code> e <code>effect</code></h2>
+      <p class="text-slate-300">Crie um estado com <code>state(objetoInicial)</code>. <code>bind(seletor, render)</code> atualiza o HTML do elemento quando as propriedades lidas pelo render mudam.</p>
+      <div class="rounded-xl bg-slate-950 p-4">
+        <p class="mb-3">Contador: <strong id="counter-demo-value" class="text-xl text-indigo-300">0</strong></p>
+        <div class="flex flex-wrap gap-2">
+          <button id="counter-demo-add" class="rounded-lg bg-indigo-600 px-3 py-2 hover:bg-indigo-500">+1</button>
+          <button id="counter-demo-subtract" class="rounded-lg border border-slate-600 px-3 py-2 hover:bg-slate-800">-1</button>
+        </div>
+      </div>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>const estado = state({ contador: 0 });
+
+bind('#contador', () =&gt; estado.contador);
+
+$('#mais').on('click', () =&gt; {
+  estado.contador++;
+});</code></pre>
+      <div class="space-y-2">
+        <h3 class="font-semibold">Side effects com <code>effect</code></h3>
+        <p class="text-sm text-slate-300">Use <code>effect(callback)</code> para executar uma função agora e novamente quando uma propriedade reativa lida nela mudar.</p>
+        <pre class="overflow-x-auto rounded-lg bg-slate-950 p-3 text-sm"><code>effect(() =&gt; {
+  document.title = `Contador: ${estado.contador}`;
+});</code></pre>
+      </div>
+      <p class="text-sm text-amber-300">O estado observa atribuições diretas a propriedades; ele não detecta alterações internas como <code>array.push()</code>. Crie um novo array e atribua-o, por exemplo: <code>estado.itens = [...estado.itens, novoItem]</code>.</p>
+    </section>
+
+    <section id="async" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">5. Tarefas assíncronas com <code>runAsync</code></h2>
+      <p class="text-slate-300">A função da biblioteca chama-se <code>curty.async</code>; você pode atribuir o nome <code>runAsync</code> ao importá-la. Passe uma URL para fazer uma requisição HTTP configurável ou uma função para executar qualquer tarefa assíncrona.</p>
+      <div class="space-y-3 rounded-xl bg-slate-950 p-4">
+        <button id="async-demo-button" class="rounded-lg bg-emerald-700 px-3 py-2 hover:bg-emerald-600">Buscar usuário de exemplo</button>
+        <p id="async-demo-status" class="text-sm text-slate-300">Pronto para buscar.</p>
+        <div id="async-demo-result" class="text-sm text-slate-200"></div>
+      </div>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>const { async: runAsync } = curty;
+
+runAsync('/api/usuarios', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer seu-token'
+  },
+  body: JSON.stringify({ nome: 'Ana' }),
+  onStart: () =&gt; { /* antes da requisição */ },
+  onSuccess: data =&gt; { /* resposta JSON ou texto */ },
+  onError: error =&gt; { /* falha de rede ou HTTP */ },
+  onFinally: () =&gt; { /* sempre ao terminar */ }
+});</code></pre>
+      <div class="space-y-2">
+        <h3 class="font-semibold">Parâmetros e retorno</h3>
+        <ul class="list-inside list-disc space-y-1 text-sm text-slate-300">
+          <li><code>task</code>: URL (faz uma requisição com <code>fetch</code>) ou função síncrona/assíncrona que fornece o resultado.</li>
+          <li><code>method</code>: verbo HTTP, como <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code> ou <code>DELETE</code>. Padrão: <code>GET</code>. Só se aplica quando <code>task</code> é uma URL.</li>
+          <li><code>headers</code>: objeto de cabeçalhos HTTP, por exemplo <code>{ 'Content-Type': 'application/json' }</code>. Opcional.</li>
+          <li><code>body</code>: corpo da requisição, por exemplo <code>JSON.stringify(dados)</code>. Opcional; não envie corpo com <code>GET</code> ou <code>HEAD</code>.</li>
+          <li><code>onStart()</code>: callback opcional executado antes da função.</li>
+          <li><code>onSuccess(data)</code>: recebe o resultado se a operação concluir sem erro.</li>
+          <li><code>onError(error)</code>: recebe o erro lançado pela operação.</li>
+          <li><code>onFinally()</code>: executa ao final, tanto em sucesso quanto em erro.</li>
+          <li>Retorna uma Promise com <code>{ data, error }</code>. Para URL, JSON é convertido em objeto e outros tipos de resposta em texto; HTTP 204 retorna <code>null</code>.</li>
+        </ul>
+      </div>
+      <p class="text-sm text-slate-400">Se passar uma função em vez de uma URL, configure o <code>fetch</code> dentro dela. Exemplo: <code>runAsync(() =&gt; fetch(url, { method: 'GET', headers: { Accept: 'application/json' } }))</code>.</p>
+    </section>
+
+    <section class="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">Resumo da API</h2>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>const { $, state, bind, effect, onPageLoad, async: runAsync } = curty;
+
+$(seletor, parent?);
+state(objetoInicial);
+bind(seletor, () =&gt; valorOuHtml);
+effect(() =&gt; { /* efeito */ });
+onPageLoad(callback, 'contentLoad' ou 'Load');
+runAsync(url, { method, headers, body, onStart, onSuccess, onError, onFinally });
+runAsync(() =&gt; promessa, { onStart, onSuccess, onError, onFinally });</code></pre>
+      <p class="text-sm text-slate-400">A curty.js é pequena e usa os eventos e APIs do navegador. Para informações específicas de um método, confira também o código-fonte em <code>curty.js</code>.</p>
+    </section>
+
+    <footer class="pb-6 text-sm text-slate-500">Manual interativo da curty.js · <a href="./index.html" class="text-indigo-300 hover:underline">Abrir demonstração</a></footer>
+  </main>
+
+  <script>
+    const { $, state, bind, effect, onPageLoad, async: runAsync } = curty;
+
+    onPageLoad({
+      contentLoad: () => console.log('Manual: HTML disponível.'),
+      Load: () => console.log('Manual: página e recursos carregados.')
+    });
+
+    $('#dom-demo-text-button').on('click', () => {
+      $('#dom-demo-text').text('O texto foi alterado com curty.js!');
+    });
+
+    $('#dom-demo-class-button').on('click', () => {
+      $('#dom-demo-text').toggleClass('ring-2').toggleClass('ring-indigo-400');
+    });
+
+    $('#nome-demo').on('input', (event) => {
+      const nome = event.currentTarget.value.trim();
+      $('#saudacao-demo').text(nome ? `Olá, ${nome}!` : 'Aguardando digitação...');
+    });
+
+    let clickCount = 0;
+    $('#click-demo-button').on('click', () => {
+      clickCount++;
+      $('#click-demo-result').text(`Cliques: ${clickCount}`);
+    });
+
+    $('#form-demo').on('submit', (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      $('#form-demo-result').text(`Formulário enviado para ${formData.get('email')}`);
+    });
+
+    const counterState = state({ count: 0 });
+    bind('#counter-demo-value', () => counterState.count);
+    effect(() => {
+      document.title = `Contador ${counterState.count} · Manual curty.js`;
+    });
+
+    $('#counter-demo-add').on('click', () => {
+      counterState.count++;
+    });
+
+    $('#counter-demo-subtract').on('click', () => {
+      counterState.count--;
+    });
+
+    $('#async-demo-button').on('click', async () => {
+      $('#async-demo-result').text('');
+      const result = await runAsync(
+        'https://jsonplaceholder.typicode.com/users/1',
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json'
+          },
+          onStart: () => {
+            $('#async-demo-button').addClass('opacity-50', 'cursor-not-allowed');
+            $('#async-demo-status').text('Buscando...');
+          },
+          onSuccess: user => {
+            $('#async-demo-result').text(`${user.name} — ${user.email}`);
+          },
+          onError: error => {
+            $('#async-demo-result').text(`Falha na busca: ${error.message}`);
+          },
+          onFinally: () => {
+            $('#async-demo-button').removeClass('opacity-50', 'cursor-not-allowed');
+            $('#async-demo-status').text('Busca concluída.');
+          }
+        }
+      );
+      if (result.error) {
+        console.error(result.error);
+      }
+    });
+  </script>
+</body>
+</html>

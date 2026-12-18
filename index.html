@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>curty.js</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Em produção, aponte para o jsDelivr do seu repo curtytech/curty -->
+  <script src="./curty.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6 font-sans">
+
+  <div class="max-w-xl space-y-6">
+    <section class="p-5 bg-slate-900 rounded-xl border border-slate-800">
+      <h1 class="text-xl font-bold mb-2">Contador reativo</h1>
+      <p class="text-slate-400 mb-3">
+        Valor: <strong id="contador" class="text-indigo-400 text-lg">0</strong>
+      </p>
+      <div class="flex gap-2">
+        <button id="btn-mais" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg">+1</button>
+        <button id="btn-destaque" class="card-acao px-4 py-2 border border-slate-700 rounded-lg">
+          Destacar botões
+        </button>
+      </div>
+    </section>
+
+    <section class="p-5 bg-slate-900 rounded-xl border border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold">Usuários (async)</h2>
+        <button id="btn-buscar" class="card-acao px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm">
+          Carregar
+        </button>
+      </div>
+      <ul id="lista-usuarios" class="space-y-2 text-sm"></ul>
+    </section>
+
+
+    <div class="flex items-center gap-3">
+      <button class="trocar-cor bg-amber-500 hover:bg-amber-400 text-white py-2 px-4 rounded-lg">Trocar Cor</button>
+      <a href="./manual.html" class="text-indigo-400 hover:text-indigo-300 underline">Manual da curty.js</a>
+    </div>
+  </div>
+
+  <script>
+    const { $, state, bind, onPageLoad, async: runAsync } = curty;
+
+    onPageLoad({
+      contentLoad: () => console.log('HTML disponível'),
+      Load: () => console.log('Página e recursos totalmente carregados')
+    });
+
+    const estado = state({
+      contador: 0,
+      carregando: false,
+      usuarios: []
+    });
+
+    $('.trocar-cor').on('click', trocarCor);
+
+    function trocarCor() {
+      const cores = ['bg-amber-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-pink-500'];
+      const corAtual = document.body.className.split(' ').find(c => c.startsWith('bg-'));
+      let novaCor;
+      do {
+        novaCor = cores[Math.floor(Math.random() * cores.length)];
+      } while (novaCor === corAtual);
+      document.body.classList.remove(corAtual);
+      document.body.classList.add(novaCor);
+    }
+
+    // Binds reativos (usam as chaves do `estado` automaticamente)
+    bind('#contador', () => estado.contador);
+
+    bind('#lista-usuarios', () => {
+      if (estado.carregando) return '<li class="text-amber-400">Carregando...</li>';
+      if (!estado.usuarios.length) return '<li class="text-slate-500">Sem dados ainda.</li>';
+      return estado.usuarios
+        .map(u => `<li class="p-2 bg-slate-800 rounded">${u.name} — <span class="text-slate-400">${u.email}</span></li>`)
+        .join('');
+    });
+
+    // ID e classe
+    $('#btn-mais').on('click', () => {
+      estado.contador++;
+    });
+
+    $('#btn-destaque').on('click', () => {
+      $('.card-acao').toggleClass('ring-2').toggleClass('ring-indigo-400');
+    });
+
+    $('#btn-buscar').on('click', () => {
+      runAsync(
+        'https://jsonplaceholder.typicode.com/users?_limit=5',
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json'
+          },
+          onStart: () => (estado.carregando = true),
+          onSuccess: (dados) => (estado.usuarios = dados),
+          onError: (err) => console.error(err),
+          onFinally: () => (estado.carregando = false)
+        }
+      );
+    });
+  </script>
+</body>
+</html>
