@@ -34,6 +34,37 @@
       <ul id="lista-usuarios" class="space-y-2 text-sm"></ul>
     </section>
 
+    <section class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <div>
+        <h2 class="text-lg font-bold">Componentes por tags HTML</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          Escreva as tags no HTML; os atributos viram props. Em HTML puro, feche cada tag:
+          a barra de <code>&lt;Contador /&gt;</code> não substitui <code>&lt;/contador&gt;</code>.
+        </p>
+      </div>
+      <!-- Os atributos HTML são passados como props; user-id vira userId. -->
+      <div id="component-demo">
+        <painel
+          id="painel-exemplo"
+          titulo="Painel de exemplos"
+          class="rounded-lg"
+          style="background-color: #bfdbfe;"
+        >
+          <contador
+            id="contador-exemplo"
+            titulo="Contador composto"
+            valor-inicial="2"
+            class="rounded-lg"
+          ></contador>
+          <card-usuario
+            id="card-exemplo"
+            user-id="1"
+            class="rounded-lg"
+            style="border-color: #60a5fa;"
+          ></card-usuario>
+        </painel>
+      </div>
+    </section>
 
     <div class="flex items-center gap-3">
       <button class="trocar-cor bg-amber-500 hover:bg-amber-400 text-white py-2 px-4 rounded-lg">Trocar Cor</button>
@@ -103,6 +134,14 @@
         }
       );
     });
+  </script>
+
+  <!-- Scripts clássicos: cada arquivo registra um componente antes da montagem. -->
+  <script src="./components/Painel.js"></script>
+  <script src="./components/Contador.js"></script>
+  <script src="./components/CardUsuario.js"></script>
+  <script>
+    curty.mountComponents('#component-demo');
   </script>
 </body>
 </html>
