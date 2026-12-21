@@ -56,6 +56,11 @@
             valor-inicial="2"
             class="rounded-lg"
           ></contador>
+          <text
+            id="texto-exemplo"
+            value="Este texto veio da prop value."
+            class="font-semibold"
+          ></text>
           <card-usuario
             id="card-exemplo"
             user-id="1"
@@ -139,6 +144,7 @@
   <!-- Scripts clássicos: cada arquivo registra um componente antes da montagem. -->
   <script src="./components/Painel.js"></script>
   <script src="./components/Contador.js"></script>
+  <script src="./components/Text.js"></script>
   <script src="./components/CardUsuario.js"></script>
   <script>
     curty.mountComponents('#component-demo');
