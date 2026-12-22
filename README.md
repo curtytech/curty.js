@@ -387,6 +387,28 @@ bind('#lista', () => {
 });
 ```
 
+### Templates no HTML
+
+`bindTemplate()` renderiza o HTML existente com dados reativos. Use `{{ caminho }}` para interpolar valores, `data-curty-if` para condições e `data-curty-for` para repetir elementos:
+
+```html
+<ul id="lista">
+  <li data-curty-if="estado.carregando">Carregando...</li>
+  <li data-curty-if="!estado.carregando && !estado.usuarios.length">
+    Sem usuários
+  </li>
+  <li data-curty-for="usuario of estado.usuarios">
+    {{ usuario.name }} — {{ usuario.email }}
+  </li>
+</ul>
+```
+
+```js
+curty.bindTemplate('#lista', { estado });
+```
+
+As expressões aceitam caminhos de propriedades, negação (`!`) e operadores booleanos (`&&`, `||`). O `foreach` aceita arrays com `of` ou `in`; dentro dele, `usuarioIndex` contém o índice, usando o nome da variável do exemplo. Os valores interpolados são tratados como texto, não como HTML.
+
 Atualizações:
 
 ```js

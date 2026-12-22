@@ -22,6 +22,7 @@
         <a href="#selecao">$ e DOM</a>
         <a href="#eventos">Eventos</a>
         <a href="#estado">Estado reativo</a>
+        <a href="#templates">Templates HTML</a>
         <a href="#async">runAsync</a>
       </nav>
     </header>
@@ -151,8 +152,47 @@ $('#mais').on('click', () =&gt; {
       <p class="text-sm text-amber-300">O estado observa atribuições diretas a propriedades; ele não detecta alterações internas como <code>array.push()</code>. Crie um novo array e atribua-o, por exemplo: <code>estado.itens = [...estado.itens, novoItem]</code>.</p>
     </section>
 
+    <section id="templates" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-2xl font-semibold">5. Templates HTML com <code>bindTemplate</code></h2>
+      <p class="text-slate-300"><code>bindTemplate(seletor, contexto)</code> interpola valores e atualiza o HTML automaticamente quando o estado reativo usado pelo template muda.</p>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm"><code>&lt;ul id="lista"&gt;
+  &lt;li data-curty-if="estado.carregando"&gt;Carregando...&lt;/li&gt;
+  &lt;li data-curty-if="!estado.carregando &amp;&amp; !estado.usuarios.length"&gt;
+    Sem usuários
+  &lt;/li&gt;
+  &lt;li data-curty-for="usuario of estado.usuarios"&gt;
+    {{ usuario.name }} — {{ usuario.email }}
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+curty.bindTemplate('#lista', { estado });</code></pre>
+      <div class="space-y-3 rounded-xl bg-slate-950 p-4">
+        <h3 class="font-semibold">Teste ao vivo</h3>
+        <div id="manual-template-demo-output" class="space-y-2">
+          <p title="Saudação para {{ demo.nome }}">Olá, <strong>{{ demo.nome }}</strong>!</p>
+          <p data-curty-if="demo.mostrarDetalhes" class="text-emerald-300">Os detalhes estão visíveis.</p>
+          <p data-curty-if="!demo.mostrarDetalhes" class="text-amber-300">Os detalhes foram ocultados.</p>
+          <ul class="list-inside list-disc">
+            <li data-curty-for="item of demo.itens">{{ itemIndex }}: {{ item }}</li>
+          </ul>
+          <p data-curty-if="!demo.itens.length" class="text-slate-400">Não há itens na lista.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="manual-template-name" class="rounded-lg bg-indigo-600 px-3 py-2 hover:bg-indigo-500">Alterar interpolação</button>
+          <button id="manual-template-toggle" class="rounded-lg border border-slate-600 px-3 py-2 hover:bg-slate-800">Alternar condição</button>
+          <button id="manual-template-add" class="rounded-lg border border-slate-600 px-3 py-2 hover:bg-slate-800">Adicionar item</button>
+          <button id="manual-template-clear" class="rounded-lg border border-slate-600 px-3 py-2 hover:bg-slate-800">Limpar lista</button>
+        </div>
+      </div>
+      <ul class="list-inside list-disc space-y-1 text-sm text-slate-300">
+        <li><code>{{ caminho }}</code> interpola texto ou atributos; os valores são inseridos como texto seguro, não como HTML.</li>
+        <li><code>data-curty-if</code> aceita caminhos, <code>!</code>, <code>&amp;&amp;</code> e <code>||</code>.</li>
+        <li><code>data-curty-for="item of estado.itens"</code> repete o elemento para cada item de um array. Também aceita <code>in</code>; <code>itemIndex</code> fornece o índice.</li>
+      </ul>
+    </section>
+
     <section id="async" class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <h2 class="text-2xl font-semibold">5. Tarefas assíncronas com <code>runAsync</code></h2>
+      <h2 class="text-2xl font-semibold">6. Tarefas assíncronas com <code>runAsync</code></h2>
       <p class="text-slate-300">A função da biblioteca chama-se <code>curty.async</code>; você pode atribuir o nome <code>runAsync</code> ao importá-la. Passe uma URL para fazer uma requisição HTTP configurável ou uma função para executar qualquer tarefa assíncrona.</p>
       <div class="space-y-3 rounded-xl bg-slate-950 p-4">
         <button id="async-demo-button" class="rounded-lg bg-emerald-700 px-3 py-2 hover:bg-emerald-600">Buscar usuário de exemplo</button>
@@ -208,7 +248,7 @@ runAsync(() =&gt; promessa, { onStart, onSuccess, onError, onFinally });</code><
   </main>
 
   <script>
-    const { $, state, bind, effect, onPageLoad, async: runAsync } = curty;
+    const { $, state, bind, bindTemplate, effect, onPageLoad, async: runAsync } = curty;
 
     onPageLoad({
       contentLoad: () => console.log('Manual: HTML disponível.'),
@@ -238,6 +278,26 @@ runAsync(() =&gt; promessa, { onStart, onSuccess, onError, onFinally });</code><
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
       $('#form-demo-result').text(`Formulário enviado para ${formData.get('email')}`);
+    });
+
+    const templateDemo = state({
+      nome: 'Ana',
+      mostrarDetalhes: true,
+      itens: ['Interpolação', 'Condição', 'Repetição']
+    });
+    bindTemplate('#manual-template-demo-output', { demo: templateDemo });
+
+    $('#manual-template-name').on('click', () => {
+      templateDemo.nome = templateDemo.nome === 'Ana' ? 'curty.js' : 'Ana';
+    });
+    $('#manual-template-toggle').on('click', () => {
+      templateDemo.mostrarDetalhes = !templateDemo.mostrarDetalhes;
+    });
+    $('#manual-template-add').on('click', () => {
+      templateDemo.itens = [...templateDemo.itens, `Item ${templateDemo.itens.length + 1}`];
+    });
+    $('#manual-template-clear').on('click', () => {
+      templateDemo.itens = [];
     });
 
     const counterState = state({ count: 0 });

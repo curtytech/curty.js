@@ -69,9 +69,13 @@
   let activeEffect = null;
 
   curty.effect = (fn) => {
+    const previousEffect = activeEffect;
     activeEffect = fn;
-    fn();
-    activeEffect = null;
+    try {
+      fn();
+    } finally {
+      activeEffect = previousEffect;
+    }
   };
 
   curty.state = (initialObj) => {
@@ -98,6 +102,123 @@
     curty.effect(() => {
       curty.$(selector).html(renderFn());
     });
+  };
+
+  curty.bindTemplate = (target, context) => {
+    const container = typeof target === 'string'
+      ? document.querySelector(target)
+      : target;
+
+    if (!container) {
+      throw new Error('curty.bindTemplate: container não encontrado');
+    }
+    if (!context || typeof context !== 'object') {
+      throw new TypeError('curty.bindTemplate espera um contexto de objeto');
+    }
+
+    const source = container.innerHTML;
+    const interpolate = (value, scope) => value.replace(/{{\s*([^{}]+?)\s*}}/g, (match, expression) => {
+      const result = resolveTemplateValue(expression, scope);
+      return result == null ? '' : String(result);
+    });
+
+    const renderNode = (node, scope) => {
+      if (node.nodeType === 3) {
+        node.textContent = interpolate(node.textContent, scope);
+        return;
+      }
+      if (node.nodeType !== 1) return;
+
+      const loop = node.getAttribute('data-curty-for');
+      if (loop !== null) {
+        const match = loop.match(/^\s*([A-Za-z_$][\w$]*)\s+(?:of|in)\s+(.+?)\s*$/);
+        if (!match) {
+          throw new SyntaxError(`Expressão data-curty-for inválida: ${loop}`);
+        }
+
+        const [, name, expression] = match;
+        const items = resolveTemplateValue(expression, scope);
+        if (!Array.isArray(items)) {
+          throw new TypeError(`data-curty-for espera um array: ${expression}`);
+        }
+
+        const fragment = document.createDocumentFragment();
+        items.forEach((item, index) => {
+          const clone = node.cloneNode(true);
+          clone.removeAttribute('data-curty-for');
+          const itemScope = Object.create(scope);
+          itemScope[name] = item;
+          itemScope[`${name}Index`] = index;
+          renderNode(clone, itemScope);
+          fragment.appendChild(clone);
+        });
+        node.replaceWith(fragment);
+        return;
+      }
+
+      const condition = node.getAttribute('data-curty-if');
+      if (condition !== null) {
+        if (!resolveTemplateValue(condition, scope)) {
+          node.remove();
+          return;
+        }
+        node.removeAttribute('data-curty-if');
+      }
+
+      Array.from(node.attributes).forEach(({ name, value }) => {
+        if (value.includes('{{')) {
+          const interpolatedValue = interpolate(value, scope);
+          const attribute = name.toLowerCase();
+          if (attribute.startsWith('on') || attribute === 'srcdoc') {
+            throw new TypeError(`Não interpole dados em atributo executável: ${name}`);
+          }
+          if (['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'cite'].includes(attribute)) {
+            const protocol = new URL(interpolatedValue, document.baseURI).protocol.toLowerCase();
+            if (['javascript:', 'vbscript:', 'data:'].includes(protocol)) {
+              throw new TypeError(`Esquema de URL não permitido em template: ${name}`);
+            }
+          }
+          node.setAttribute(name, interpolatedValue);
+        }
+      });
+      Array.from(node.childNodes).forEach(child => renderNode(child, scope));
+    };
+
+    curty.effect(() => {
+      const template = document.createElement('template');
+      template.innerHTML = source;
+      Array.from(template.content.childNodes).forEach(node => renderNode(node, context));
+      container.innerHTML = template.innerHTML;
+    });
+
+    return container;
+  };
+
+  const resolveTemplateValue = (expression, scope) => {
+    const path = expression.trim();
+    const alternatives = path.split(/\s*\|\|\s*/);
+    if (alternatives.length > 1) {
+      return alternatives.some(part => resolveTemplateValue(part, scope));
+    }
+
+    const conditions = path.split(/\s*&&\s*/);
+    if (conditions.length > 1) {
+      return conditions.every(part => resolveTemplateValue(part, scope));
+    }
+
+    const match = path.match(/^(!)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)$/);
+    if (!match) {
+      throw new SyntaxError(`Expressão de template inválida: ${path}`);
+    }
+
+    const [, negate, valuePath] = match;
+    const value = valuePath.split('.').reduce((current, key) => {
+      if (key === '__proto__' || key === 'prototype' || key === 'constructor') {
+        throw new SyntaxError(`Propriedade não permitida em template: ${key}`);
+      }
+      return current == null ? undefined : current[key];
+    }, scope);
+    return negate ? !value : value;
   };
 
   // ==========================================

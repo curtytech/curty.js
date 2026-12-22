@@ -10,7 +10,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-6 font-sans">
 
-  <div class="max-w-xl space-y-6">
+  <div class="max-w-xl space-y-6 mx-auto">
     <section class="p-5 bg-slate-900 rounded-xl border border-slate-800">
       <h1 class="text-xl font-bold mb-2">Contador reativo</h1>
       <p class="text-slate-400 mb-3">
@@ -31,7 +31,47 @@
           Carregar
         </button>
       </div>
-      <ul id="lista-usuarios" class="space-y-2 text-sm"></ul>
+      <ul id="lista-usuarios" class="space-y-2 text-sm">
+        <li data-curty-if="estado.carregando" class="text-amber-400">Carregando...</li>
+        <li data-curty-if="!estado.carregando && !estado.usuarios.length" class="text-slate-500">Sem dados ainda.</li>
+        <li data-curty-for="u of estado.usuarios" class="p-2 bg-slate-800 rounded">
+          {{ u.name }} — <span class="text-slate-400">{{ u.email }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <div>
+        <h2 class="text-lg font-bold">Templates HTML</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          Interpole valores com <code>{{ }}</code>, condicione elementos com <code>data-curty-if</code>
+          e repita itens com <code>data-curty-for</code>.
+        </p>
+      </div>
+      <div id="template-demo-output" class="space-y-3 rounded-lg bg-slate-950 p-4">
+        <p title="Saudação para {{ exemplo.nome }}">Olá, <strong>{{ exemplo.nome }}</strong>!</p>
+        <p data-curty-if="exemplo.mostrarDetalhes" class="text-emerald-300">
+          Este texto aparece porque <code>mostrarDetalhes</code> está ativo.
+        </p>
+        <p data-curty-if="!exemplo.mostrarDetalhes" class="text-amber-300">
+          O detalhe está oculto.
+        </p>
+        <ul class="list-inside list-disc">
+          <li data-curty-for="item of exemplo.itens">{{ itemIndex }}: {{ item }}</li>
+        </ul>
+        <p data-curty-if="!exemplo.itens.length" class="text-slate-400">A lista está vazia.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="template-demo-name" class="rounded bg-indigo-600 px-3 py-2 hover:bg-indigo-500">Alterar interpolação</button>
+        <button id="template-demo-toggle" class="rounded border border-slate-600 px-3 py-2 hover:bg-slate-800">Alternar condição</button>
+        <button id="template-demo-add" class="rounded border border-slate-600 px-3 py-2 hover:bg-slate-800">Adicionar item</button>
+        <button id="template-demo-clear" class="rounded border border-slate-600 px-3 py-2 hover:bg-slate-800">Limpar lista</button>
+      </div>
+      <pre class="overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs"><code>&lt;p&gt;Olá, {{ exemplo.nome }}!&lt;/p&gt;
+&lt;p data-curty-if="exemplo.mostrarDetalhes"&gt;Detalhes&lt;/p&gt;
+&lt;li data-curty-for="item of exemplo.itens"&gt;{{ item }}&lt;/li&gt;
+
+curty.bindTemplate('#template-demo-output', { exemplo });</code></pre>
     </section>
 
     <section class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -78,7 +118,7 @@
   </div>
 
   <script>
-    const { $, state, bind, onPageLoad, async: runAsync } = curty;
+    const { $, state, bind, bindTemplate, onPageLoad, async: runAsync } = curty;
 
     onPageLoad({
       contentLoad: () => console.log('HTML disponível'),
@@ -107,12 +147,26 @@
     // Binds reativos (usam as chaves do `estado` automaticamente)
     bind('#contador', () => estado.contador);
 
-    bind('#lista-usuarios', () => {
-      if (estado.carregando) return '<li class="text-amber-400">Carregando...</li>';
-      if (!estado.usuarios.length) return '<li class="text-slate-500">Sem dados ainda.</li>';
-      return estado.usuarios
-        .map(u => `<li class="p-2 bg-slate-800 rounded">${u.name} — <span class="text-slate-400">${u.email}</span></li>`)
-        .join('');
+    bindTemplate('#lista-usuarios', { estado });
+
+    const exemplo = state({
+      nome: 'Visitante',
+      mostrarDetalhes: true,
+      itens: ['Interpolação', 'Condição', 'Repetição']
+    });
+    bindTemplate('#template-demo-output', { exemplo });
+
+    $('#template-demo-name').on('click', () => {
+      exemplo.nome = exemplo.nome === 'Visitante' ? 'curty.js' : 'Visitante';
+    });
+    $('#template-demo-toggle').on('click', () => {
+      exemplo.mostrarDetalhes = !exemplo.mostrarDetalhes;
+    });
+    $('#template-demo-add').on('click', () => {
+      exemplo.itens = [...exemplo.itens, `Item ${exemplo.itens.length + 1}`];
+    });
+    $('#template-demo-clear').on('click', () => {
+      exemplo.itens = [];
     });
 
     // ID e classe
